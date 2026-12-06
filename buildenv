@@ -1,4 +1,4 @@
-# bump: rustlibc-version /RUSTLIBC_VERSION="(.*)"/ https://github.com/rust-lang/libc|*
+# bump: rustlibc-version /RUSTLIBC_VERSION="(.*)"/ https://github.com/rust-lang/libc.git|*
 RUSTLIBC_VERSION="0.2.191"
 
 #
