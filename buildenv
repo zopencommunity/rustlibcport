@@ -1,5 +1,5 @@
 # bump: rustlibc-version /RUSTLIBC_VERSION="(.*)"/ https://github.com/rust-lang/libc.git|*
-RUSTLIBC_VERSION="0.2.191"
+RUSTLIBC_VERSION="0.5.2"
 
 #
 # --- rustlibc: z/OS-patched Rust crate source port (LOP cross-compile verified) ---
