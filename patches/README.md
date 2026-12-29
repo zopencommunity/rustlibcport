@@ -20,3 +20,11 @@ cross rustc (Rust LOP->z/OS flow):
 Verified: cargo build for target s390x-ibm-zos with IBM cross rustc
 (GSA rustcross v186, 260610) - see the port buildenv (pure-mode
 cross-compile verification via the zopen Rust cross framework).
+
+## PR1.patch (regenerated 2026-12-28)
+Includes the **z/OS poll(2) constant fix** (verified against the real
+z/OS LE <poll.h>): POLLIN=0x3, POLLPRI=0x10, POLLOUT=0x4, POLLRDNORM=0x1,
+POLLWRNORM=0x4, POLLRDBAND=0x2, POLLWRBAND=0x8, POLLERR=0x20, POLLHUP=0x40,
+POLLNVAL=0x80. The previously inherited generic-UNIX values broke all
+poll-based readiness for WRITABLE interest (tokio TcpStream::connect hung
+forever; mio asked the kernel for POLLRDBAND instead of POLLOUT).
