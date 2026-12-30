@@ -1,0 +1,13 @@
+# Runtime smoke for the rustlibc z/OS port: validates the poll(2)
+# constants and socket FFI against the REAL kernel behavior — the layer
+# where the poll-constant bug lived (compile-only checks cannot catch it).
+[package]
+name = "libc_probe"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+libc = { path = "vendor/libc" }
+
+[profile.release]
+lto = false

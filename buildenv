@@ -20,6 +20,16 @@ RUSTLIBC_VERSION="0.2.191"
 # --- LoP cross-compilation configuration (REQUIRED; no framework defaults) ---
 # Every deployment supplies its own LoP host and cross toolchain paths.
 # For reference, a working setup uses IBM cross rustc targeting s390x-ibm-zos.
+# Port directory, portable across /bin/sh and bash frameworks
+if [ -n "${ZOPEN_ROOT:-}" ] && [ -f "${ZOPEN_ROOT}/buildenv" ]; then
+  _PORT_DIR="${ZOPEN_ROOT}"
+elif [ -n "${BASH_SOURCE:-}" ]; then
+  _PORT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
+else
+  _PORT_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+fi
+[ -f "${_PORT_DIR}/lop-env.local" ] && . "${_PORT_DIR}/lop-env.local"
+
 export LOP_HOST="${LOP_HOST:-}"
 export LOP_RUSTC="${LOP_RUSTC:-}"
 export LOP_CARGO="${LOP_CARGO:-}"        # optional: cargo falls back on LoP
@@ -28,8 +38,6 @@ if [ -z "${ZOPEN_LOP_LIB:-}" ]; then
   _zrc_bin="$(command -v zopen-rust-cross-compile 2>/dev/null)"
   if [ -n "$_zrc_bin" ] && [ -f "$(dirname "$_zrc_bin")/zopen-lop-lib" ]; then
     ZOPEN_LOP_LIB="$(dirname "$_zrc_bin")/zopen-lop-lib"
-  else
-    ZOPEN_LOP_LIB="/home/haritha/code/bazel-7.2.0/git_cross_compile/meta/bin/zopen-lop-lib"
   fi
   unset _zrc_bin
 fi
@@ -58,6 +66,7 @@ export ZOPEN_RUNTIME_DEPS=""
 export ZOPEN_BOOTSTRAP="skip"
 export ZOPEN_CONFIGURE="skip"
 export ZOPEN_MAKE="zopen_build_all"
+export ZOPEN_CHECK="zopen_check"
 export ZOPEN_INSTALL="zopen_install_all"
 export ZOPEN_COMP="skip"
 
@@ -97,6 +106,28 @@ zopen_install_all() {
   cp "${MYDIR}/patches/PR1.patch" "$ZOPEN_INSTALL_DIR/share/rust-zos/libc/.zos-patch/" 2>/dev/null || true
   echo "[INFO] installed patched crate source: $ZOPEN_INSTALL_DIR/share/rust-zos/libc"
   return 0
+}
+
+zopen_check() {
+  # RUNTIME validation: build + link + run the libc_probe on z/OS —
+  # validates the poll(2) constants and socket FFI against the real
+  # kernel (the layer where the poll-constant bug lived).
+  _smoke="${_PORT_DIR}/patches/smoke_test.sh"
+  if [ "${RUST_SMOKE:-1}" = "1" ] && [ -n "${LOP_HOST:-}" ] && [ -x "$_smoke" ]; then
+    if "$_smoke"; then
+      zopen_check_results
+      return 0
+    else
+      echo "[ERROR] rustlibc runtime smoke test FAILED (see log above)" >&2
+      echo "actualFailures:1"
+      echo "totalTests:1"
+      echo "expectedFailures:0"
+      echo "expectedTotalTests:1"
+      return 1
+    fi
+  fi
+  echo "[WARN] runtime smoke test skipped (LOP_HOST unset or RUST_SMOKE=0); compile-only"
+  zopen_check_results
 }
 
 zopen_check_results() {
